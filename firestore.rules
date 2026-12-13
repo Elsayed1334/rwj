@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== روج — مقترح قواعد (مش متنشر على المشروع) =====
+    // نشر القواعد بيأثر على كل مواقع شبكة إتقان، فلازم تدمج البلوك ده مع
+    // القواعد الحالية في الكونسول (Firestore → Rules) مش تستبدلها.
+
+    match /rwj_posts/{id} {
+      allow read: if request.auth != null
+        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+      allow create, update: if request.auth != null
+        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+      allow delete: if request.auth != null
+        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+    }
+
+    match /rwj_targets/{id} {
+      allow read: if request.auth != null
+        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+      allow create, update, delete: if request.auth != null
+        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+    }
+    // ===== نهاية بلوك روج =====
+  }
+}
