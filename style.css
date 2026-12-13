@@ -146,6 +146,15 @@ textarea{resize:vertical;line-height:1.75}
 /* mobile action bar */
 .actionbar{display:none}
 
+/* desktop: composer + preview side by side */
+@media(min-width:901px){
+  main.wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+  main.wrap > .card{margin-bottom:0;grid-column:1/-1}
+  #composer{grid-column:1}
+  #preview-card{grid-column:2;grid-row:1}
+  main.wrap > .foot{grid-column:1/-1}
+}
+
 @media(max-width:900px){
   .row2,.row3{grid-template-columns:1fr}
   .preview-body{min-height:0}
