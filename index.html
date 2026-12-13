@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3b5b">
+<title>روج — بوست واحد لكل جروباتك وصفحاتك</title>
+<meta name="description" content="روج: تكتب البوست مرة واحدة، تعلّم على الجروبات والصفحات اللي عايزها، وتدوس «انزل» — والطلب يتسجّل والنشر الفعلي بينفّذه إنستنكت.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b3b5b'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Arial' font-weight='bold' fill='%23fff' text-anchor='middle'%3E%D8%B1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">روج</div>
+      <div class="brand-txt">
+        <h1>روج</h1>
+        <span>بوست واحد… ينزل على كل جروباتك وصفحاتك</span>
+      </div>
+    </div>
+    <div class="auth" id="auth-area"></div>
+  </div>
+  <div class="wrap">
+    <nav class="nav" aria-label="أقسام روج">
+      <a href="#composer" class="cur">اكتب وانزل</a>
+      <a href="#targets-card">الأهداف</a>
+      <a href="#queue">الطلبات</a>
+      <a href="#how">إزاي بيشتغل</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="card composer" id="composer">
+    <div class="card-head">
+      <h2>البوست</h2>
+      <div class="counter" id="counter">0 حرف</div>
+    </div>
+
+    <label class="field">
+      <span>نص البوست</span>
+      <textarea id="post-text" rows="7" placeholder="اكتب البوست هنا… أول سطر يكون الجاذب، واللينك في الآخر."></textarea>
+    </label>
+
+    <div class="row2">
+      <label class="field">
+        <span>لينك (اختياري)</span>
+        <input type="url" id="post-link" placeholder="https://" dir="ltr">
+      </label>
+      <label class="field">
+        <span>صورة (اختياري)</span>
+        <div class="media-row">
+          <input type="file" id="post-media-file" accept="image/*" hidden>
+          <button class="btn ghost sm" id="btn-pick-media" type="button">اختر صورة</button>
+          <input type="url" id="post-media-url" placeholder="أو لينك صورة" dir="ltr">
+        </div>
+      </label>
+    </div>
+
+    <div class="media-preview" id="media-preview" hidden>
+      <img id="media-img" alt="معاينة الصورة" hidden>
+      <div class="media-meta" id="media-meta"></div>
+      <button class="btn ghost xs" id="btn-clear-media" type="button">إزالة</button>
+    </div>
+
+    <div class="targets-head">
+      <h3>هينزل على</h3>
+      <div class="targets-actions">
+        <span class="sel-count" id="sel-count">0 مختار</span>
+        <button class="btn ghost xs" id="btn-all" type="button">الكل</button>
+        <button class="btn ghost xs" id="btn-none" type="button">لا شيء</button>
+      </div>
+    </div>
+    <div class="targets" id="targets"></div>
+    <p class="targets-empty" id="targets-empty" hidden>مفيش أهداف لسه — ضيف أول جروب أو صفحة من «ضيف هدف».</p>
+
+    <div class="compose-actions">
+      <button class="btn primary" id="btn-publish" type="button">انزل</button>
+      <button class="btn ghost" id="btn-draft" type="button">حفظ كمسودة</button>
+      <span class="hint" id="compose-hint">«انزل» بيسجّل الطلب هنا وبينقله لإنستنكت ينفّذه على الأهداف المختارة.</span>
+    </div>
+  </section>
+
+  <aside class="card preview" id="preview-card">
+    <div class="card-head">
+      <h2>معاينة</h2>
+      <div class="tabs" id="preview-tabs"></div>
+    </div>
+    <div class="preview-body" id="preview-body"></div>
+  </aside>
+
+  <section class="card" id="targets-card">
+    <div class="card-head">
+      <h2>الأهداف</h2>
+      <button class="btn ghost sm" id="btn-toggle-add" type="button">+ ضيف هدف</button>
+    </div>
+
+    <div class="add-target" id="add-target" hidden>
+      <div class="row3">
+        <label class="field">
+          <span>الاسم</span>
+          <input type="text" id="new-name" placeholder="مثال: جروب المحاسبين والماليين">
+        </label>
+        <label class="field">
+          <span>اللينك</span>
+          <input type="url" id="new-link" placeholder="https://facebook.com/groups/…" dir="ltr">
+        </label>
+        <label class="field">
+          <span>المنصة</span>
+          <select id="new-plat">
+            <option value="facebook_group">جروب فيسبوك</option>
+            <option value="facebook">صفحة فيسبوك</option>
+            <option value="linkedin">لينكدإن</option>
+            <option value="x">إكس</option>
+            <option value="instagram">انستجرام</option>
+            <option value="tiktok">تيك توك</option>
+            <option value="youtube">يوتيوب</option>
+          </select>
+        </label>
+      </div>
+      <div class="add-actions">
+        <button class="btn" id="btn-add-target" type="button">حفظ الهدف</button>
+        <button class="btn ghost" id="btn-cancel-add" type="button">إلغاء</button>
+        <span class="hint">اللينك مهم — إنستنكت بيفتحه عشان ينشر.</span>
+      </div>
+    </div>
+
+    <div class="target-list" id="target-list"></div>
+  </section>
+
+  <section class="card queue" id="queue">
+    <div class="card-head">
+      <h2>الطلبات <span class="badge" id="queue-count">0</span></h2>
+      <div class="queue-actions">
+        <button class="btn ghost xs" id="btn-copy-json" type="button">نسخ الطلبات JSON</button>
+      </div>
+    </div>
+    <div class="queue-list" id="queue-list"></div>
+  </section>
+
+  <section class="card how" id="how">
+    <div class="card-head"><h2>إزاي بيشتغل</h2></div>
+    <p class="how-sentence">الموقع بيسجّل الطلب بس — النشر الفعلي على الجروبات والصفحات بينفّذه إنستنكت من المتصفح، لأن فيسبوك مش بيسمح للنشر في الجروبات عن طريق الـAPI.</p>
+    <div class="steps">
+      <span class="step"><b>١</b> اكتب البوست وعلّم الأهداف</span>
+      <span class="step"><b>٢</b> اضغط «انزل»</span>
+      <span class="step"><b>٣</b> إنستنكت ينشر ويحدّث الحالة</span>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>روج — مركز النشر</span>
+    <span id="foot-sync">الطلبات والأهداف محفوظة على جهازك</span>
+  </footer>
+</main>
+
+<div class="actionbar" id="actionbar">
+  <span class="ab-count" id="ab-count">0 مختار</span>
+  <button class="btn primary" id="btn-publish-2" type="button">انزل</button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
