@@ -610,7 +610,7 @@
         var st = t.status || 'pending';
         var label = st === 'done' ? 'تم' : (st === 'failed' ? 'فشل' : 'منتظر');
         if (st === 'done' && t.sentAt) label += ' · ' + arDate(t.sentAt);
-        var rc = (t.receipt && t.receipt.key) ? '<span class="rc">' + esc(t.receipt.key) + '</span>' : '';
+        var rc = (t.receipt && t.receipt.key) ? ' · <span class="rc">' + esc(t.receipt.key) + '</span>' : '';
         return '<button class="pill ' + st + '" data-act="cyc" data-i="' + i + '" type="button">' +
           '<span class="d"></span>' + esc(t.name) + ' · ' + label + rc + '</button>';
       }).join('');
@@ -647,7 +647,10 @@
           var i = parseInt(btn.getAttribute('data-i'), 10);
           var t = post.targets[i];
           t.status = t.status === 'pending' ? 'done' : (t.status === 'done' ? 'failed' : 'pending');
-          if (t.status === 'done' && !t.sentAt) t.sentAt = Date.now();
+          if (t.status === 'done' && !t.sentAt) {
+            t.sentAt = Date.now();
+            if (t.receipt) t.receipt.sentAt = t.sentAt;
+          }
           saveQueue(); mirrorPatch(post); renderQueue();
         } else if (act === 'copy') {
           copyText(handoffText(post));
@@ -662,7 +665,7 @@
         } else if (act === 'alldone') {
           if (isStale(post) && !confirm('الطلب اتغيّر بعد الموافقة. تعتمد النسخة الحالية الأول؟')) return;
           if (isStale(post)) stampApproval(post);
-          (post.targets || []).forEach(function (t) { t.status = 'done'; if (!t.sentAt) t.sentAt = Date.now(); });
+          (post.targets || []).forEach(function (t) { t.status = 'done'; if (!t.sentAt) { t.sentAt = Date.now(); if (t.receipt) t.receipt.sentAt = t.sentAt; } });
           saveQueue(); mirrorPatch(post); renderQueue(); toast('اتعلّم الكل تم');
         } else if (act === 'del') {
           if (!confirm('تحذف الطلب؟')) return;
