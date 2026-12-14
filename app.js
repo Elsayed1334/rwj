@@ -110,8 +110,11 @@
       state.auth.onAuthStateChanged(function (u) {
         state.user = u || null;
         renderAuth();
-        if (u) pullCloud(); else setFoot();
+        if (u) { state.cloudOk = true; pullCloud(); } else setFoot();
       });
+      state.auth.getRedirectResult().then(function (res) {
+        if (res && res.user) { state.cloudOk = true; pullCloud(); }
+      }).catch(function (e) { console.warn('redirect result', e && (e.code || e.message)); });
     } catch (e) { console.warn('firebase init failed', e); }
   }
 
@@ -151,13 +154,13 @@
   function signIn() {
     if (!state.auth) { toast('السحابة مش متاحة هنا — الحفظ على جهازك شغال'); return; }
     var prov = new firebase.auth.GoogleAuthProvider();
-    state.auth.signInWithPopup(prov).then(function () { state.cloudOk = true; pullCloud(); })
-      .catch(function (e) {
-        var c = (e && e.code) || '';
-        if (c.indexOf('unauthorized-domain') >= 0) toast('الدومين ده مش مصرّح في Firebase');
-        else if (c.indexOf('popup-closed') >= 0) toast('اتقفلت نافذة جوجل قبل الدخول');
-        else toast('مش قادر أفتح جوجل هنا — عادي، كل حاجة محفوظة على جهازك');
-      });
+    // Redirect flow: works on iPhone Safari and with third-party storage partitioning.
+    state.auth.signInWithRedirect(prov).catch(function (e) {
+      var c = (e && e.code) || '';
+      if (c.indexOf('unauthorized-domain') >= 0) toast('الدومين ده مش مصرّح في Firebase');
+      else if (c.indexOf('network') >= 0) toast('النت وقع — جرب تاني');
+      else toast('مش قادر أفتح جوجل هنا — عادي، كل حاجة محفوظة على جهازك');
+    });
   }
 
   function pullCloud() {
