@@ -62,6 +62,44 @@
     return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
 
+  /* ---------- approval fingerprint + send receipts ---------- */
+  function fnv(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    return ('0000000' + h.toString(16)).slice(-8);
+  }
+  function contentHash(post) {
+    var t = post.text || '';
+    var m = post.media ? (post.media.length + ':' + post.media.slice(-48)) : '';
+    var ids = (post.targets || []).map(function (x) { return x.id; }).sort().join(',');
+    return fnv(t + '|' + m + '|' + ids);
+  }
+  function isStale(post) {
+    return !!(post.approval && post.approval.hash && post.approval.hash !== contentHash(post));
+  }
+  function stampApproval(post) {
+    var h = contentHash(post);
+    post.approval = { hash: h, ts: Date.now(), by: (state.user && state.user.email) || 'local' };
+    (post.targets || []).forEach(function (t, i) {
+      if (!t.receipt || t.receipt.hash !== h) {
+        t.receipt = { key: h.slice(0, 6) + '-' + (i + 1) + '-' + String(t.id).slice(-4), hash: h, sentAt: t.sentAt || null };
+      }
+    });
+    return post.approval;
+  }
+  function receiptsOf(post) {
+    return (post.targets || []).map(function (t) {
+      return {
+        target: t.name, plat: t.plat, link: t.link || '',
+        receipt: (t.receipt && t.receipt.key) || '', hash: (t.receipt && t.receipt.hash) || '',
+        status: t.status || 'pending', sentAt: t.sentAt || null
+      };
+    });
+  }
+
   /* ---------- storage ---------- */
   function readLS(key, fallback) {
     try {
@@ -230,14 +268,14 @@
       uid: state.user.uid, by: state.user.email || '', ts: post.ts, text: post.text,
       link: post.link || '', mediaType: post.mediaType || '',
       media: (post.media && post.media.length < 700000) ? post.media : '',
-      targets: post.targets, status: post.status
+      targets: post.targets, status: post.status, approval: post.approval || null
     };
     state.db.collection(POSTS).doc(post.id).set(doc)
       .then(function () { state.cloudOk = true; setFoot(); }).catch(cloudFail);
   }
   function mirrorPatch(post) {
     if (!state.db || !state.user) return;
-    state.db.collection(POSTS).doc(post.id).update({ targets: post.targets, status: post.status })
+    state.db.collection(POSTS).doc(post.id).update({ targets: post.targets, status: post.status, approval: post.approval || null })
       .catch(cloudFail);
   }
   function mirrorDelete(id) {
@@ -466,11 +504,16 @@
   function platLabel(plat) { return (PLATFORMS[plat] || {}).label || plat; }
 
   function handoffText(post) {
-    var lines = ['طلب نشر — روج'];
+    var lines = [];
+    if (isStale(post)) lines.push('⛔ موقوف: المحتوى اتغيّر بعد الموافقة — متبعتش لحد ما يتعتمد من جديد.');
+    lines.push('طلب نشر — روج');
+    if (post.approval) lines.push('بصمة الاعتماد: ' + post.approval.hash + ' · ' + arDate(post.approval.ts));
     lines.push('الأهداف (' + post.targets.length + '):');
     post.targets.forEach(function (t) {
-      lines.push('• ' + t.name + ' — ' + platLabel(t.plat) + (t.link ? ' — ' + t.link : ''));
+      var rc = t.receipt ? ' [إيصال ' + t.receipt.key + (t.sentAt ? ' · اتبعت ' + arDate(t.sentAt) : '') + ']' : '';
+      lines.push('• ' + t.name + ' — ' + platLabel(t.plat) + (t.link ? ' — ' + t.link : '') + rc);
     });
+    if (post.approval) lines.push('', 'قبل أي إرسال: راجع الإيصالات — أي هدف عنده «اتبعت» متبعتش تاني.');
     lines.push('', 'البوست:');
     lines.push(post.text);
     if (post.link) lines.push('', post.link);
@@ -526,6 +569,7 @@
   function submit(status) {
     var post = buildPost(status);
     if (!post) return;
+    stampApproval(post);
     state.queue.unshift(post);
     saveQueue(); mirrorPost(post);
     clearComposer(); renderQueue();
@@ -561,22 +605,32 @@
     }
     var html = '';
     rows.forEach(function (p) {
+      var stale = isStale(p);
       var pills = (p.targets || []).map(function (t, i) {
         var st = t.status || 'pending';
         var label = st === 'done' ? 'تم' : (st === 'failed' ? 'فشل' : 'منتظر');
+        if (st === 'done' && t.sentAt) label += ' · ' + arDate(t.sentAt);
+        var rc = (t.receipt && t.receipt.key) ? '<span class="rc">' + esc(t.receipt.key) + '</span>' : '';
         return '<button class="pill ' + st + '" data-act="cyc" data-i="' + i + '" type="button">' +
-          '<span class="d"></span>' + esc(t.name) + ' · ' + label + '</button>';
+          '<span class="d"></span>' + esc(t.name) + ' · ' + label + rc + '</button>';
       }).join('');
-      html += '<div class="qi" data-id="' + esc(p.id) + '">' +
+      var appr = p.approval
+        ? '<span class="chip ' + (stale ? 'bad' : 'ok') + '">' + (stale ? 'اتعدّل بعد الموافقة' : 'معتمد') + '</span>'
+        : '<span class="chip warn">من غير بصمة</span>';
+      html += '<div class="qi' + (stale ? ' stopped' : '') + '" data-id="' + esc(p.id) + '">' +
         '<div class="qi-top"><div class="qi-text">' + esc((p.text || '').slice(0, 400)) + '</div>' +
-        (p.status === 'draft' ? '<span class="chip warn">مسودة</span>' : postBadge(p)) + '</div>' +
+        '<div class="qi-badges">' + (p.status === 'draft' ? '<span class="chip warn">مسودة</span>' : postBadge(p)) + appr + '</div></div>' +
+        (stale ? '<div class="stopline">⛔ اتغيّر بعد الموافقة — متبعتش. اعتمد النسخة الحالية لو عايزه يمشي.</div>' : '') +
         (p.link ? '<div class="qi-meta" dir="ltr" style="text-align:left">' + esc(p.link) + '</div>' : '') +
         '<div class="qi-meta">' + pills + '</div>' +
         '<div class="qi-meta"><span>' + esc(arDate(p.ts || Date.now())) + '</span>' +
-        '<span>·</span><span>' + (p.targets || []).length + ' هدف</span></div>' +
+        '<span>·</span><span>' + (p.targets || []).length + ' هدف</span>' +
+        (p.approval ? '<span>·</span><span>بصمة ' + esc(p.approval.hash) + '</span>' : '') + '</div>' +
         '<div class="qi-actions">' +
         '<button class="btn ghost xs" data-act="copy" type="button">نسخ الطلب</button>' +
+        '<button class="btn ghost xs" data-act="receipts" type="button">نسخ الإيصالات</button>' +
         '<button class="btn ghost xs" data-act="edit" type="button">تعديل</button>' +
+        (stale ? '<button class="btn xs" data-act="approve" type="button">اعتماد النسخة الحالية</button>' : '') +
         '<button class="btn ghost xs" data-act="alldone" type="button">الكل تم</button>' +
         '<button class="btn ghost xs" data-act="del" type="button">حذف</button>' +
         '</div></div>';
@@ -593,13 +647,22 @@
           var i = parseInt(btn.getAttribute('data-i'), 10);
           var t = post.targets[i];
           t.status = t.status === 'pending' ? 'done' : (t.status === 'done' ? 'failed' : 'pending');
+          if (t.status === 'done' && !t.sentAt) t.sentAt = Date.now();
           saveQueue(); mirrorPatch(post); renderQueue();
         } else if (act === 'copy') {
           copyText(handoffText(post));
+        } else if (act === 'receipts') {
+          copyText(JSON.stringify({ id: post.id, approval: post.approval || null, stale: isStale(post), targets: receiptsOf(post) }, null, 2));
+        } else if (act === 'approve') {
+          stampApproval(post);
+          saveQueue(); mirrorPatch(post); renderQueue();
+          toast('اتعتمدت النسخة الحالية — البصمة اتحدّثت');
         } else if (act === 'edit') {
           loadIntoComposer(post);
         } else if (act === 'alldone') {
-          (post.targets || []).forEach(function (t) { t.status = 'done'; });
+          if (isStale(post) && !confirm('الطلب اتغيّر بعد الموافقة. تعتمد النسخة الحالية الأول؟')) return;
+          if (isStale(post)) stampApproval(post);
+          (post.targets || []).forEach(function (t) { t.status = 'done'; if (!t.sentAt) t.sentAt = Date.now(); });
           saveQueue(); mirrorPatch(post); renderQueue(); toast('اتعلّم الكل تم');
         } else if (act === 'del') {
           if (!confirm('تحذف الطلب؟')) return;
