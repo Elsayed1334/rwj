@@ -5,6 +5,7 @@
   'use strict';
 
   var FB = { k: 'AIzaSyCWFxI-jWaO6XjdHCC8AAb780wjeWThg8U', p: 'itqan-ifrs' };
+  var GID = '270743202291-s9aovkdugp269eb92dg2fdu6j9pg4rki.apps.googleusercontent.com';
   var POSTS = 'rwj_posts', TGTS = 'rwj_targets';
   var LS_T = 'rwj-targets-v1', LS_Q = 'rwj-queue-v1', LS_S = 'rwj-sel-v1';
 
@@ -112,9 +113,7 @@
         renderAuth();
         if (u) { state.cloudOk = true; pullCloud(); } else setFoot();
       });
-      state.auth.getRedirectResult().then(function (res) {
-        if (res && res.user) { state.cloudOk = true; pullCloud(); }
-      }).catch(function (e) { console.warn('redirect result', e && (e.code || e.message)); });
+      initGsi();
     } catch (e) { console.warn('firebase init failed', e); }
   }
 
@@ -151,16 +150,49 @@
     setFoot();
   }
 
+  function gsiReady() { return !!(window.google && google.accounts && google.accounts.id); }
+
+  function initGsi() {
+    if (!gsiReady()) { setTimeout(initGsi, 800); return; }
+    try {
+      google.accounts.id.initialize({
+        client_id: GID,
+        callback: onGsiCredential,
+        ux_mode: 'popup',
+        auto_select: false
+      });
+      state.gsi = true;
+    } catch (e) { console.warn('gsi init', e); }
+  }
+
+  function onGsiCredential(resp) {
+    if (!resp || !resp.credential) { toast('الدخول ما كمّلش — جرب تاني'); return; }
+    var cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+    state.auth.signInWithCredential(cred).then(function () {
+      state.cloudOk = true; pullCloud(); toast('اتربطت — المزامنة شغالة');
+    }).catch(function (e) {
+      console.warn('credential signin', e);
+      toast('الدخول ما كمّلش: ' + ((e && (e.code || e.message)) || 'خطأ'));
+    });
+  }
+
   function signIn() {
     if (!state.auth) { toast('السحابة مش متاحة هنا — الحفظ على جهازك شغال'); return; }
-    var prov = new firebase.auth.GoogleAuthProvider();
-    // Redirect flow: works on iPhone Safari and with third-party storage partitioning.
-    state.auth.signInWithRedirect(prov).catch(function (e) {
-      var c = (e && e.code) || '';
-      if (c.indexOf('unauthorized-domain') >= 0) toast('الدومين ده مش مصرّح في Firebase');
-      else if (c.indexOf('network') >= 0) toast('النت وقع — جرب تاني');
-      else toast('مش قادر أفتح جوجل هنا — عادي، كل حاجة محفوظة على جهازك');
-    });
+    var card = $('cloud-card');
+    if (card) card.hidden = false;
+    if (!gsiReady()) {
+      initGsi();
+      setTimeout(function () { if (!gsiReady()) toast('جوجل مش اتحمّل — جرب تحدّث الصفحة'); }, 1500);
+      return;
+    }
+    var box = $('gsi-btn');
+    if (box && !box.getAttribute('data-done')) {
+      google.accounts.id.renderButton(box, {
+        theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ar', width: 260
+      });
+      box.setAttribute('data-done', '1');
+    }
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function pullCloud() {
