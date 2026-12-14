@@ -134,6 +134,13 @@ textarea{resize:vertical;line-height:1.75}
 .qi-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
 
+/* approval + receipts */
+.qi-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.qi.stopped{border-color:#f0cfcf;background:#fffafa}
+.stopline{background:#fbeaea;color:var(--danger);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;margin-top:8px;line-height:1.7}
+.rc{font-size:10px;color:var(--muted);background:#eef2f6;border-radius:6px;padding:0 5px;margin-inline-start:4px;direction:ltr;display:inline-block}
+.how-sub{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.9}
+
 /* how */
 .how-sentence{font-size:14.5px;font-weight:700;color:var(--ink);margin:0 0 12px;line-height:1.9}
 .steps{display:flex;gap:8px;flex-wrap:wrap}
