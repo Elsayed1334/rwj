@@ -2,24 +2,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===== روج — مقترح قواعد (مش متنشر على المشروع) =====
-    // نشر القواعد بيأثر على كل مواقع شبكة إتقان، فلازم تدمج البلوك ده مع
-    // القواعد الحالية في الكونسول (Firestore → Rules) مش تستبدلها.
-
+    // ===== روج (rwj) — منشورات وأهداف مركز النشر =====
+    // البلوك ده مضاف في قواعد مشروع itqan-ifrs الحقيقية (اتنشر 14 ديسمبر 2026)،
+    // والمجموعات اللي فوقه (hub_posts / users / profiles / daily / duels / chat /
+    // questions / answers / testimonials / zomala_users) زي ما هي بدون أي تغيير.
     match /rwj_posts/{id} {
       allow read: if request.auth != null
-        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+        && request.auth.token.email.lower() in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
       allow create, update: if request.auth != null
-        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+        && request.auth.token.email.lower() in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
       allow delete: if request.auth != null
-        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+        && request.auth.token.email.lower() in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
     }
-
     match /rwj_targets/{id} {
       allow read: if request.auth != null
-        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+        && request.auth.token.email.lower() in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
       allow create, update, delete: if request.auth != null
-        && request.auth.token.email in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
+        && request.auth.token.email.lower() in ['elsayedi870@gmail.com', 'elsayedibrahim1810@gmail.com'];
     }
     // ===== نهاية بلوك روج =====
   }
