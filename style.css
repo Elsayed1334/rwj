@@ -146,6 +146,12 @@ textarea{resize:vertical;line-height:1.75}
 /* mobile action bar */
 .actionbar{display:none}
 
+/* cloud sign-in card */
+.notice{background:#fff;border:1px solid var(--line);border-inline-start:4px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.notice-txt strong{display:block;color:var(--ink);font-size:14.5px}
+.notice-txt span{font-size:12.5px;color:var(--muted)}
+.gsi{display:flex;align-items:center;min-height:40px;min-width:200px}
+
 /* desktop: composer + preview side by side */
 @media(min-width:901px){
   main.wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
