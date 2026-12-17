@@ -7,3 +7,4 @@ body.v-a input,body.v-a select,body.v-a textarea{ background:#fffdf8; color:#1d2
 body.v-a a{ color:#0b6b4f; }
 /* حد أدنى 12px للنصوص الصغيرة */
 body.v-a .tsub,body.v-a .pv-sub,body.v-a .chip,body.v-a .plat,body.v-a .rc,body.v-a .hint,body.v-a .brand-txt span,body.v-a small{font-size:12px !important}
+body.v-a nav.xnet,body.v-a nav.nav,body.v-a .btn.xs,body.v-a .btn.ghost.xs,body.v-a .tab,body.v-a .pv-foot,body.v-a .pv-foot *,body.v-a .titem .tsub,body.v-a .trow .tsub,body.v-a .trow .plat{font-size:12px !important}
